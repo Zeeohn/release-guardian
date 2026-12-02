@@ -69,13 +69,25 @@ modules:
         - issue-context
         - suspect-changes
         - simulate-bad-deploy
+  jira:projectPage:
+    - key: release-guardian-demo-page
+      title: Release Guardian demo
+      resource: demo-page
+      resolver:
+        function: demo-resolver
+      render: native
   function:
+    - key: demo-resolver
+      handler: resolver.handler
     - key: issueContext
       handler: index.issueContext
     - key: suspectChanges
       handler: index.suspectChanges
     - key: simulateBadDeploy
       handler: index.simulateBadDeploy
+resources:
+  - key: demo-page
+    path: src/frontend/index.jsx
 app:
   runtime:
     name: nodejs22.x

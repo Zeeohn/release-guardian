@@ -2,9 +2,15 @@
   "name": "release-guardian-probe",
   "version": "0.0.1",
   "private": true,
-  "scripts": { "test": "node --test test/*.test.js" },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
   "license": "UNLICENSED",
   "dependencies": {
-    "@forge/api": "^8.3.0"
+    "@forge/api": "^8.3.0",
+    "@forge/bridge": "^7.4.0",
+    "@forge/react": "^12.6.0",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
   }
 }
