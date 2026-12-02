@@ -1,0 +1,10 @@
+{
+  "name": "release-guardian-probe",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": { "test": "node --test test/*.test.js" },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@forge/api": "^8.3.0"
+  }
+}

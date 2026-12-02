@@ -1,0 +1,86 @@
+modules:
+  rovo:agent:
+    - key: release-guardian-agent
+      name: Release Guardian (probe)
+      description: Probe agent for Codegeist 2026. Answers what changed on a Jira issue.
+      prompt: |
+        You help a software team decide whether a release is safe.
+        When the user asks about a Jira issue, call the issue-context action with the issue key.
+        When the user asks what broke, which change caused an error, or whether a release is safe, call the suspect-changes action with the issue key.
+        Report only what the actions return. Show the top suspect commit, its author and the reasons, and say the confidence.
+        If the verdict is pre-existing, no-match, no-stack or no-deploy, say so plainly and do not guess a commit.
+        Never invent commits, deployments or owners. The decision to roll back or fix forward stays with the person.
+        After the suspects, give the options from the action's "next" field (roll back, fix forward or investigate) with their reasons, and name the owner if there is one.
+        When the user asks for a demo, to simulate a bad deploy, or has no real errors to try, call the simulate-bad-deploy action with the project key, then call suspect-changes on the issue it returns.
+      conversationStarters:
+        - What changed on this issue?
+        - Which change in the last deploy broke this?
+        - Simulate a bad deploy in this project
+      actions:
+        - issue-context
+        - suspect-changes
+        - simulate-bad-deploy
+  action:
+    - key: issue-context
+      name: Get issue context
+      function: issueContext
+      actionVerb: GET
+      description: |
+        Returns the summary, status, assignee and development summary (builds, deployments, commits, pull requests) of a Jira issue.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example KAN-1
+    - key: suspect-changes
+      name: Rank suspect changes
+      function: suspectChanges
+      actionVerb: GET
+      description: |
+        Ranks the commits in the last deployment by how likely they caused the error on a Jira issue, using the issue's stack trace and the changed files. Returns the top suspects with reasons and a confidence, or a verdict saying why it cannot name one.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example KAN-1
+    - key: simulate-bad-deploy
+      name: Simulate a bad deploy
+      function: simulateBadDeploy
+      actionVerb: CREATE
+      description: |
+        Demo mode: creates an error issue like Error Autopilot and links a deployment like Build Beacon, so Release Guardian works without Sentry or CircleCI. Scenarios: payments-crash, config-change, pre-existing.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project to create the demo issue in, for example KAN
+        scenario:
+          title: Scenario
+          type: string
+          required: false
+          description: payments-crash (default), config-change or pre-existing
+  rovo:mcp:
+    - key: release-guardian-mcp
+      name: Release Guardian probe
+      tools:
+        - issue-context
+        - suspect-changes
+        - simulate-bad-deploy
+  function:
+    - key: issueContext
+      handler: index.issueContext
+    - key: suspectChanges
+      handler: index.suspectChanges
+    - key: simulateBadDeploy
+      handler: index.simulateBadDeploy
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/93a8c1c4-f938-4f65-a4e1-6ca7c4a1016d
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
