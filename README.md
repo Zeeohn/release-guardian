@@ -19,7 +19,7 @@ The same three tools (`issue-context`, `suspect-changes`, `simulate-bad-deploy`)
 - Security review: `SECURITY.md` and `security-audit-artifacts/SECURITY-AUDIT.md`.
 
 ## Where the data comes from
-In normal use, the error issue comes from Error Autopilot (Sentry to Jira), and the deployment comes from Build Beacon (CircleCI to Jira). Build Beacon stores the deployment on the issue property `release-guardian.deploy`.
+Release Guardian reads the error from the issue description, in the format Error Autopilot (Sentry to Jira) writes. It reads the deployment from the issue property `release-guardian.deploy`. Today the demo mode writes that property. Next, Build Beacon (CircleCI to Jira) will write it for real deploys.
 
 ## Develop
 ```
