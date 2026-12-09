@@ -1,0 +1,54 @@
+/home/zcodes/.cache/opengrep/v1.16.2/requests/__init__.py:113: RequestsDependencyWarning: urllib3 (2.6.3) or chardet (6.0.0.post1)/charset_normalizer (3.4.4) doesn't match a supported version!
+/home/zcodes/.cache/opengrep/v1.16.2/requests/__init__.py:113: RequestsDependencyWarning: urllib3 (2.6.3) or chardet (6.0.0.post1)/charset_normalizer (3.4.4) doesn't match a supported version!
+               
+               
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 22 files tracked by git with 46 Code rules:
+                                                                                                                        
+  Language      Rules   Files          Origin   Rules                                                                   
+ ─────────────────────────────        ────────────────                                                                  
+  js               41       9          Custom      46                                                                   
+  <multilang>       5       1                                                                                           
+                                                                                                                        
+                
+                
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+Some files were skipped or only partially analyzed.
+  Scan was limited to files tracked by git.
+  Scan skipped: 3 files matching --exclude patterns, 1 files larger than 1.0 MB, 3 files matching .semgrepignore patterns
+  For a full list of skipped files, run opengrep with the --verbose flag.
+
+Ran 46 rules on 10 files: 3 findings.
+                   
+                   
+┌─────────────────┐
+│ 3 Code Findings │
+└─────────────────┘
+                     
+    bench/collect.mjs
+   ❯❯❱ home.zcodes..claude.skills.forge-security-review.assets.opengrep-rules.forge-sandbox-no-child-process
+          child_process is imported in Forge function code. The Forge runtime does not allow spawning   
+          processes; this is dead code, a copy-paste mistake, or an attempt to break out of the sandbox.
+          Remove it.                                                                                    
+                                                                                                        
+            7┆ import { execFile } from 'node:child_process';
+   
+    ❯❱ home.zcodes..claude.skills.forge-security-review.assets.opengrep-rules.forge-sandbox-no-filesystem
+          Node filesystem APIs are used in Forge function code. Forge functions have no persistent writable   
+          filesystem; this is dead code or a misunderstanding of the runtime. Use Forge storage or an external
+          service, and remove the fs usage.                                                                   
+                                                                                                              
+           10┆ import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+                 
+    bench/run.mjs
+    ❯❱ home.zcodes..claude.skills.forge-security-review.assets.opengrep-rules.forge-sandbox-no-filesystem
+          Node filesystem APIs are used in Forge function code. Forge functions have no persistent writable   
+          filesystem; this is dead code or a misunderstanding of the runtime. Use Forge storage or an external
+          service, and remove the fs usage.                                                                   
+                                                                                                              
+            3┆ import { readFileSync, writeFileSync } from 'node:fs';
+

@@ -29,8 +29,8 @@ export function framesFromDescription(adf) {
     .filter(Boolean)
     .map((line) => {
       const m = FRAME.exec(line);
-      if (!m) return { file: line, function: null, line: null };
-      return { file: m[1], line: m[2] ? Number(m[2]) : null, function: m[3] === '?' ? null : m[3] };
+      if (!m) return { file: line.slice(0, 300), function: null, line: null };
+      return { file: m[1].slice(0, 300), line: m[2] ? Number(m[2]) : null, function: m[3] === '?' ? null : m[3].slice(0, 200) };
     })
     .filter((f) => f.file && f.file !== '?');
 }

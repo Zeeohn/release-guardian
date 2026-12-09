@@ -60,3 +60,8 @@ test('deployFromProperty caps the environment name like every other stored strin
   const d = deployFromProperty({ at: '2026-12-01T10:00:00Z', environment: 'x'.repeat(5000), commits: [] });
   assert.equal(d.environment.length, 80);
 });
+
+test('framesFromDescription caps frame file paths at 300 characters', () => {
+  const adf = { type: 'doc', content: [{ type: 'codeBlock', content: [{ type: 'text', text: `${'a/'.repeat(400)}x.py:3 in boom` }] }] };
+  assert.equal(framesFromDescription(adf)[0].file.length, 300);
+});

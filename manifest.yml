@@ -26,7 +26,7 @@ modules:
       function: issueContext
       actionVerb: GET
       description: |
-        Returns the summary, status, assignee and development summary (builds, deployments, commits, pull requests) of a Jira issue.
+        Returns the summary, status, assignee and last-updated time of a Jira issue.
       inputs:
         issueKey:
           title: Issue key

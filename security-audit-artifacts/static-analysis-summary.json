@@ -1,0 +1,28 @@
+{
+  "overall": "completed",
+  "project": "/home/zcodes/Documents/projects/05-autonomous-systems/systems/A006-atlassian-forge-apps/probe-release-guardian",
+  "artifacts_dir": "/home/zcodes/Documents/projects/05-autonomous-systems/systems/A006-atlassian-forge-apps/probe-release-guardian/security-audit-artifacts",
+  "tools": {
+    "fsrt": {
+      "status": "completed",
+      "detail": "",
+      "release": "v0.1.1",
+      "findings": 0,
+      "report": "fsrt/report.json",
+      "log": "fsrt/fsrt.log"
+    },
+    "opengrep": {
+      "status": "completed",
+      "detail": "",
+      "version": "1.16.2",
+      "rules_dir": "/home/zcodes/.claude/skills/forge-security-review/assets/opengrep-rules",
+      "findings": 3,
+      "error_findings": 1,
+      "warning_findings": 2,
+      "file_errors": 0,
+      "json": "opengrep/results.json",
+      "sarif": "opengrep/results.sarif",
+      "log": "opengrep/opengrep.log"
+    }
+  }
+}
