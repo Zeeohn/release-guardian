@@ -70,3 +70,44 @@ test('two equal suspects lower the confidence', () => {
   const r = rank(error, d);
   assert.notEqual(r.confidence, 'high');
 });
+
+const at = { firstSeen: '2026-11-24T10:05:00Z' };
+const ranked = (frames, commits) => rank({ ...at, frames }, { at: deploy.at, commits }).suspects.map((s) => s.sha);
+
+test('a change in the parent package is a weaker suspect than one in the same folder', () => {
+  const frames = [{ file: 'pandas/core/arrays/boolean.py' }];
+  assert.deepEqual(ranked(frames, [
+    { sha: 'a-parent', files: [{ path: 'pandas/core/series.py' }] },
+    { sha: 'b-same', files: [{ path: 'pandas/core/arrays/integer.py' }] },
+    { sha: 'c-other', files: [{ path: 'docs/index.rst' }] },
+  ]), ['b-same', 'a-parent']);
+});
+
+test('a shared src folder alone is not a match', () => {
+  assert.deepEqual(ranked([{ file: 'src/auth/login.ts' }], [{ sha: 'a', files: [{ path: 'src/payments/charge.ts' }] }]), []);
+});
+
+test('a commit message that names a file or function in the stack breaks a tie', () => {
+  const frames = [{ file: 'app/forms/wizard.py', function: 'render' }, { file: 'app/forms/views.py', function: 'get_context' }];
+  assert.deepEqual(ranked(frames, [
+    { sha: 'a-plain', message: 'tidy up', files: [{ path: 'app/forms/views.py' }] },
+    { sha: 'b-named', message: 'Speed up the wizard', files: [{ path: 'app/forms/views.py' }] },
+  ]), ['b-named', 'a-plain']);
+});
+
+test('a merge commit ranks below the commit it brought in', () => {
+  const files = [{ path: 'app/forms/views.py', additions: 5 }];
+  assert.deepEqual(ranked([{ file: 'app/forms/views.py' }], [
+    { sha: 'a-merge', message: 'Merge pull request #7 from x/y', files },
+    { sha: 'b-real', message: 'Change the form', files },
+  ]), ['b-real', 'a-merge']);
+});
+
+test('a near-tie or a weak match is reported as low confidence', () => {
+  const same = { files: [{ path: 'src/payments/charge.ts' }] };
+  const tie = rank(error, { ...deploy, commits: [{ sha: 'x1', ...same }, { sha: 'x2', ...same }] });
+  assert.equal(tie.confidence, 'low');
+  const weak = rank({ ...at, frames: [{ file: 'pandas/core/arrays/boolean.py' }] },
+    { at: deploy.at, commits: [{ sha: 'a', files: [{ path: 'pandas/core/series.py' }] }] });
+  assert.equal(weak.confidence, 'low');
+});

@@ -39,7 +39,41 @@ function sameDir(a, b) {
   return samePath(x.join('/') + '/_', y.join('/') + '/_');
 }
 
-const WEIGHT = { file: 1, dir: 0.3, name: 0.2, others: 0.25, size: 0.01 };
+// Folders that say nothing about what the code is for, so sharing one is not a match.
+const GENERIC = new Set(['src', 'lib', 'app', 'apps', 'packages', 'services', 'source']);
+const MIN_NEARNESS = 0.3;
+
+// How close two files are by folder: 1 = same folder, lower = same package, 0 = unrelated.
+function nearness(a, b) {
+  if (sameDir(a, b)) return 1;
+  const x = segments(a).slice(0, -1), y = segments(b).slice(0, -1);
+  let best = 0;
+  for (let i = 0; i < x.length; i++) for (let j = 0; j < y.length; j++) {
+    let n = 0;
+    while (i + n < x.length && j + n < y.length && x[i + n] === y[j + n]) n++;
+    if (n > best && x.slice(i, i + n).some((d) => !GENERIC.has(d))) best = n;
+  }
+  const near = best / Math.max(x.length, y.length, 1);
+  return near >= MIN_NEARNESS ? near : 0;
+}
+
+// Words too common in file and function names to link a commit message to a crash.
+const COMMON = new Set(['init', 'main', 'core', 'utils', 'base', 'index', 'test', 'tests', 'python', 'run', 'call', 'update', 'model', 'models']);
+const words = (text) => String(text || '').split(/[^a-z0-9]+/i).filter((w) => w.length > 3 && !COMMON.has(w.toLowerCase()));
+
+// File and function names from the stack that the commit message mentions, crashing frame first.
+function mentions(message, frames) {
+  const said = new Set(words(message).map((w) => w.toLowerCase()));
+  const found = new Map();
+  for (const f of [...frames].reverse()) {
+    const stem = segments(f.file).at(-1)?.replace(/\.[^.]+$/, '');
+    for (const w of [...words(f.function), ...words(stem)]) if (said.has(w.toLowerCase())) found.set(w.toLowerCase(), found.get(w.toLowerCase()) ?? w);
+  }
+  return [...found.values()];
+}
+
+// Tuned on the dev repos in bench/ only (see bench/RESULTS.md).
+const WEIGHT = { file: 1, dir: 0.3, name: 0.1, others: 0.25, size: 0.1, merge: 0.5 };
 
 function scoreCommit(commit, frames) {
   const files = (commit.files || []).map((f) => f.path).filter(Boolean);
@@ -53,8 +87,12 @@ function scoreCommit(commit, frames) {
     const used = (p) => hits.some((h) => h.file === p);
     const file = files.find((p) => samePath(p, frame.file) && !used(p));
     if (file) { hits.push({ kind: 'file', w: WEIGHT.file * w, frame, file, dist }); return; }
-    const dir = files.find((p) => sameDir(p, frame.file) && !used(p));
-    if (dir) hits.push({ kind: 'dir', w: WEIGHT.dir * w, frame, file: dir, dist });
+    let near = 0, dir = null;
+    for (const p of files) {
+      const n = used(p) ? 0 : nearness(p, frame.file);
+      if (n > near) { near = n; dir = p; }
+    }
+    if (dir) hits.push({ kind: near === 1 ? 'dir' : 'package', w: WEIGHT.dir * near * w, frame, file: dir, dist });
   });
   hits.sort((a, b) => b.w - a.w);
   const reasons = [];
@@ -65,18 +103,19 @@ function scoreCommit(commit, frames) {
       const where = h.dist === 0 ? 'the crashing frame' : `stack frame ${h.dist} above the crash`;
       reasons.push(h.kind === 'file'
         ? `changed ${h.file}, which is ${where}`
-        : `changed ${h.file}, in the same folder as ${where} (${normalisePath(h.frame.file)})`);
+        : `changed ${h.file}, in the same ${h.kind === 'dir' ? 'folder' : 'package'} as ${where} (${normalisePath(h.frame.file)})`);
     }
   }
-  const top = frames[frames.length - 1];
-  const fn = top?.function && String(top.function).split('.').pop();
-  if (fn && fn.length > 3 && String(commit.message || '').toLowerCase().includes(fn.toLowerCase())) {
-    score += WEIGHT.name;
-    reasons.push(`commit message names the crashing function ${fn}`);
+  const named = mentions(commit.message, frames).slice(0, 2);
+  if (named.length) {
+    score += WEIGHT.name * named.length;
+    reasons.push(`commit message mentions ${named.join(' and ')} from the stack trace`);
   }
   if (score > 0) {
     const lines = (commit.files || []).reduce((s, f) => s + (f.additions || 0) + (f.deletions || 0), 0);
     score += WEIGHT.size * Math.log10(1 + lines);
+    // A merge repeats the changes of the commits it brought in, so blame those first.
+    if (/^merge /i.test(commit.message || '')) score *= WEIGHT.merge;
   }
   return { sha: commit.sha, author: commit.author ?? null, score: Math.round(score * 1000) / 1000, reasons };
 }
@@ -98,6 +137,8 @@ export function rank(error, deploy) {
       note: 'No commit in this deployment touched a file or folder in the stack trace. Check config, data or a dependency.' };
   }
   const gap = suspects[0].score - (suspects[1]?.score ?? 0);
-  const confidence = suspects[0].score >= 0.8 && gap >= 0.3 ? 'high' : suspects[0].score >= 0.3 ? 'medium' : 'low';
+  // Thresholds from the dev repos in bench/: a clear lead over the runner-up is what predicts a right answer.
+  const top = suspects[0].score;
+  const confidence = top >= 0.8 && gap >= 0.3 ? 'high' : top >= 0.5 && gap >= 0.1 ? 'medium' : 'low';
   return { verdict: 'suspects', confidence, suspects };
 }
