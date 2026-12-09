@@ -1,8 +1,8 @@
 modules:
   rovo:agent:
     - key: release-guardian-agent
-      name: Release Guardian (probe)
-      description: Probe agent for Codegeist 2026. Answers what changed on a Jira issue.
+      name: Release Guardian
+      description: Finds the commit in the last deploy that most likely caused a new error, and advises roll back or fix forward.
       prompt: |
         You help a software team decide whether a release is safe.
         When the user asks about a Jira issue, call the issue-context action with the issue key.
@@ -64,7 +64,7 @@ modules:
           description: payments-crash (default), config-change or pre-existing
   rovo:mcp:
     - key: release-guardian-mcp
-      name: Release Guardian probe
+      name: Release Guardian
       tools:
         - issue-context
         - suspect-changes
