@@ -64,5 +64,5 @@ export function deployFromProperty(value) {
         .slice(0, 500)
         .map((f) => ({ path: f.path.slice(0, 300), additions: Number(f.additions) || 0, deletions: Number(f.deletions) || 0 })),
     }));
-  return { at: new Date(value.at).toISOString(), environment: typeof value.environment === 'string' ? value.environment : null, commits };
+  return { at: new Date(value.at).toISOString(), environment: typeof value.environment === 'string' ? value.environment.slice(0, 80) : null, commits };
 }

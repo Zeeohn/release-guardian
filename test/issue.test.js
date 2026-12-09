@@ -55,3 +55,8 @@ test('end to end: issue description + deploy property give a ranked suspect', ()
   assert.equal(r.verdict, 'suspects');
   assert.equal(r.suspects[0].sha, 'bbb');
 });
+
+test('deployFromProperty caps the environment name like every other stored string', () => {
+  const d = deployFromProperty({ at: '2026-12-01T10:00:00Z', environment: 'x'.repeat(5000), commits: [] });
+  assert.equal(d.environment.length, 80);
+});

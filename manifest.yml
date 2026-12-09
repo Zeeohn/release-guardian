@@ -92,6 +92,15 @@ app:
   runtime:
     name: nodejs22.x
   id: ari:cloud:ecosystem::app/93a8c1c4-f938-4f65-a4e1-6ca7c4a1016d
+  rovo:
+    tag: relguard
+    description: Ranks the commits in a deploy that likely caused a new error and advises roll back or fix.
+    keywords:
+      - release
+      - deploy
+      - incident
+      - rollback
+      - commits
 permissions:
   scopes:
     - read:jira-work
